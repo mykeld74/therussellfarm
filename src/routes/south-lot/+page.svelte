@@ -2,8 +2,12 @@
 	import type { PageData } from './$types';
 	import PageHero from '$lib/components/PageHero.svelte';
 	import TreePricingChart from '$lib/components/TreePricingChart.svelte';
+	import { getTreeSeasonDates, formatSlashDate } from '$lib/holiday-dates';
 
 	let { data }: { data: PageData } = $props();
+
+	const season = getTreeSeasonDates();
+	const lastDaySlash = formatSlashDate(season.southLotCloser);
 </script>
 
 <svelte:head>
@@ -19,6 +23,10 @@
 <PageHero>
 	<h1>South Lot</h1>
 	<p>Pre-cut trees (when available) or cut-your-own — no wagon ride</p>
+	<p class="heroHours">
+		Fridays 12–4 PM · Saturdays &amp; Sundays 10 AM–4 PM<br />
+		Last day open: Saturday {lastDaySlash}
+	</p>
 </PageHero>
 
 <section class="sectionWhite">
@@ -42,11 +50,17 @@
 			Same great trees — Balsam fir and Fraser fir — at a lower price when you don't need the full
 			wagon experience.
 		</p>
-		<p>
-			<strong>No reservation required</strong> for the South Lot; just stop by during open hours. Our
-			"South Lot" is located in Starksboro, directly across from Ireland rd. on Highway VT-116, 1 mile
-			SOUTH of the farm heading towards Bristol. For the full wagon ride experience, book online.
-		</p>
+		<div class="visitInfo">
+			<p>
+				<strong>No reservation required</strong> — just stop by during open hours. Our South Lot is
+				located in Starksboro, directly across from Ireland Rd. on Highway VT-116, 1 mile SOUTH of
+				the farm heading towards Bristol. For the full wagon ride experience, book online.
+			</p>
+			<p>
+				<strong>Questions?</strong>
+				<a href="tel:802-373-2032">Brandon: 802-373-2032</a>
+			</p>
+		</div>
 		<div class="btnRow">
 			<a href="/book" class="btn btnPrimary">Book the Wagon Experience</a>
 			<a href="/christmas-trees" class="btn btnSecondary">See All Tree Options</a>
@@ -62,6 +76,13 @@
 
 	.contentBlock {
 		max-width: 640px;
+	}
+
+	.heroHours {
+		margin-top: 0.75rem;
+		font-size: 0.95rem;
+		line-height: 1.55;
+		opacity: 0.92;
 	}
 
 	.priceLead {
@@ -87,6 +108,31 @@
 		color: var(--color-text-muted);
 		line-height: 1.75;
 		margin-bottom: 1.25rem;
+	}
+
+	.visitInfo {
+		margin: 0.25rem 0 1.5rem;
+		padding: 1rem 1.15rem;
+		background: var(--color-cream);
+		border-radius: var(--radius);
+	}
+
+	.visitInfo p {
+		margin-bottom: 0.75rem;
+	}
+
+	.visitInfo p:last-child {
+		margin-bottom: 0;
+	}
+
+	.visitInfo a {
+		color: var(--color-forest);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.visitInfo a:hover {
+		text-decoration: underline;
 	}
 
 	.btnRow {

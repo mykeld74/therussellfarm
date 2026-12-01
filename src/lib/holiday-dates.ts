@@ -25,6 +25,15 @@ export function lastSundayBeforeChristmas(year: number): Date {
 	return d;
 }
 
+/** Last Saturday before Christmas (Dec 25) — South Lot closing day */
+export function lastSaturdayBeforeChristmas(year: number): Date {
+	const d = new Date(year, 11, 24);
+	while (d.getDay() !== 6) {
+		d.setDate(d.getDate() - 1);
+	}
+	return d;
+}
+
 /**
  * Year for the upcoming / current Christmas tree season.
  * After the season's last Sunday, rolls to next year.
@@ -74,6 +83,7 @@ export function getTreeSeasonDates(now = new Date()) {
 	return {
 		year,
 		opener: dayAfterThanksgiving(year),
-		closer: lastSundayBeforeChristmas(year)
+		closer: lastSundayBeforeChristmas(year),
+		southLotCloser: lastSaturdayBeforeChristmas(year)
 	};
 }

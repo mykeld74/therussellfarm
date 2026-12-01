@@ -278,6 +278,7 @@
 				<h3>Contact Us</h3>
 				<p>David &amp; Janet Russell</p>
 				<p><a href="tel:802-453-2208">802-453-2208</a></p>
+				<p>Brandon: <a href="tel:802-373-2032">802-373-2032</a></p>
 				<p><a href="mailto:Maplehillside@gmail.com">Maplehillside@gmail.com</a></p>
 			</div>
 		</div>
