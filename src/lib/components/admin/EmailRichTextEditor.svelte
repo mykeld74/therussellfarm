@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
 	import { untrack } from 'svelte';
+	import { cleanWordHtml, isWordHtml, plainTextToHtml } from '$lib/word-html';
 
 	let {
 		value = $bindable(''),
@@ -20,6 +21,8 @@
 	let activeBold = $state(false);
 	let activeItalic = $state(false);
 	let activeUnderline = $state(false);
+	let pasteOpen = $state(false);
+	let pasteError = $state('');
 
 	function isEditorEmptyHtml(html: string): boolean {
 		const trimmed = html.trim();
@@ -166,6 +169,80 @@
 		focusEditor();
 	}
 
+	function insertCleaned(html: string, text: string) {
+		const cleaned = (html && cleanWordHtml(html)) || plainTextToHtml(text);
+		if (!cleaned) {
+			pasteError = 'There was no text to paste. Copy it in Word, then try again.';
+			return;
+		}
+
+		// A single paragraph goes in inline, so it can land mid-sentence.
+		const single = cleaned.match(/^<p>((?:(?!<\/p>).)*)<\/p>$/);
+
+		if (!restoreSelection()) {
+			focusEditor();
+			const range = document.createRange();
+			range.selectNodeContents(editorEl!);
+			range.collapse(false);
+			window.getSelection()?.removeAllRanges();
+			window.getSelection()?.addRange(range);
+		}
+		document.execCommand('insertHTML', false, single ? single[1] : cleaned);
+		syncValue();
+		closePasteBox();
+	}
+
+	async function pasteFromWord() {
+		saveSelection();
+		pasteError = '';
+		try {
+			// `unsanitized` keeps Word's list markup in Chrome; other browsers ignore it.
+			const read = navigator.clipboard.read.bind(navigator.clipboard) as (options?: {
+				unsanitized: string[];
+			}) => Promise<ClipboardItems>;
+			let html = '';
+			let text = '';
+			for (const item of await read({ unsanitized: ['text/html'] })) {
+				if (item.types.includes('text/html')) {
+					html += await (await item.getType('text/html')).text();
+				}
+				if (item.types.includes('text/plain')) {
+					text += await (await item.getType('text/plain')).text();
+				}
+			}
+			insertCleaned(html, text);
+		} catch {
+			// Clipboard access blocked or unsupported: ask for a manual paste instead.
+			pasteOpen = true;
+		}
+	}
+
+	function handlePasteBox(event: ClipboardEvent) {
+		event.preventDefault();
+		insertCleaned(
+			event.clipboardData?.getData('text/html') ?? '',
+			event.clipboardData?.getData('text/plain') ?? ''
+		);
+	}
+
+	/** Clean Word content on a normal paste; anything else pastes as usual. */
+	function handleEditorPaste(event: ClipboardEvent) {
+		const html = event.clipboardData?.getData('text/html') ?? '';
+		if (!isWordHtml(html)) return;
+		event.preventDefault();
+		saveSelection();
+		insertCleaned(html, event.clipboardData?.getData('text/plain') ?? '');
+	}
+
+	function closePasteBox() {
+		pasteOpen = false;
+		pasteError = '';
+	}
+
+	const focusOnMount: Attachment<HTMLTextAreaElement> = (node) => {
+		node.focus();
+	};
+
 	function closestElement(node: Node | null, tagNames: string[]): HTMLElement | null {
 		let current: Node | null = node;
 		while (current && current !== editorEl) {
@@ -304,7 +381,38 @@
 		>
 			Unlink
 		</button>
+		<span class="toolDivider" aria-hidden="true"></span>
+		<button
+			type="button"
+			class="toolBtn"
+			title="Paste text copied from Word and clean up its formatting"
+			onmousedown={(event) => event.preventDefault()}
+			onclick={pasteFromWord}
+		>
+			Paste from Word
+		</button>
 	</div>
+
+	{#if pasteOpen}
+		<div class="linkRow">
+			<textarea
+				class="pasteBox"
+				rows="1"
+				placeholder="Press Ctrl+V (⌘V on Mac) to paste here"
+				aria-label="Paste from Word"
+				onpaste={handlePasteBox}
+				onkeydown={(event) => {
+					if (event.key === 'Escape') closePasteBox();
+				}}
+				{@attach focusOnMount}
+			></textarea>
+			<button type="button" class="btnText" onclick={closePasteBox}>Cancel</button>
+		</div>
+	{/if}
+
+	{#if pasteError}
+		<p class="pasteError" role="alert">{pasteError}</p>
+	{/if}
 
 	{#if linkOpen}
 		<div class="linkRow">
@@ -337,6 +445,7 @@
 		data-placeholder={placeholder}
 		{@attach editorAttachment}
 		onkeydown={handleEditorKeydown}
+		onpaste={handleEditorPaste}
 		onkeyup={updateFormatState}
 		onmouseup={updateFormatState}
 		oninput={syncValue}
@@ -438,6 +547,24 @@
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius);
 		font: inherit;
+	}
+
+	.pasteBox {
+		flex: 1;
+		min-width: 12rem;
+		padding: 0.45rem 0.6rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		font: inherit;
+		resize: none;
+	}
+
+	.pasteError {
+		margin: 0;
+		padding: 0.5rem 0.65rem;
+		border-bottom: 1px solid var(--color-border);
+		color: var(--color-barn-red);
+		font-size: 0.85rem;
 	}
 
 	.btnText {
